@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>AI 坦克竞技场</title>
+<link rel="stylesheet" href="arena.css">
+<script defer src="arena.js"></script>
+</head>
+<body>
+<main>
+<header class="mast">
+  <div class="title-lockup">
+    <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26"><rect x="4" y="9" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="14" cy="16" r="4" fill="currentColor"/><path d="M17 16h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
+    <div><p class="overline">TANK CIRCUIT · AI ARENA</p><h1>AI 坦克竞技场</h1></div>
+  </div>
+  <a class="button quiet" href="机器人接口.md" download>下载 AI 编程说明 <span aria-hidden="true">↓</span></a>
+</header>
+
+<section class="controls" aria-label="对战设置">
+  <label class="field">地图<select id="map"></select></label>
+  <label class="field">局数<select id="rounds"><option value="0" selected>不限</option><option>5</option><option>10</option><option>25</option><option>50</option></select></label>
+  <label class="field">随机种子<input id="seed" type="number" min="0" max="4294967295" value="2026"></label>
+  <div class="control-actions">
+    <label class="auto-next"><input type="checkbox" id="autoNext">自动开启下一局</label>
+    <button id="mapImport" class="quiet">导入地图</button>
+    <button id="start" class="primary" disabled>开始比赛 <span aria-hidden="true">▶</span></button>
+  </div>
+  <input id="mapFile" type="file" accept=".json,application/json" hidden>
+</section>
+
+<div class="layout">
+  <section class="stage" aria-label="对战画面">
+    <div class="stage-head">
+      <div class="stage-title"><span class="live" id="live"></span><strong id="stageName"></strong><span id="stageState" class="chip"></span></div>
+      <div id="clock" class="mono clock">00:00.0</div>
+    </div>
+    <div class="canvas-shell"><canvas id="board" width="1244" height="764" aria-label="坦克战场"></canvas></div>
+    <div id="progress" role="progressbar" aria-label="当前局进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
+    <div class="stage-foot">
+      <span id="roundText">准备就绪</span>
+      <div class="transport">
+        <button id="next" class="primary" hidden>下一局 <span aria-hidden="true">▶</span></button>
+        <button id="replay" disabled>↺ 回放本局</button>
+        <button id="pause" disabled>暂停</button>
+        <label class="sr-only" for="speed">播放速度</label>
+        <select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="max">快速结算</option></select>
+        <button id="stop" class="danger" disabled>停止</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <section class="card">
+      <div class="card-head">
+        <div><h2>参赛机器人</h2><p id="count" class="sub"></p></div>
+        <button id="import" class="outline" disabled>＋ 导入 JS</button>
+      </div>
+      <input id="botFile" type="file" accept=".js,text/javascript" multiple hidden>
+      <div id="roster"></div>
+      <div class="card-foot">
+        <span class="hint">双击名称或点 ✎ 可改名</span>
+        <button class="text-button" id="demo">恢复示例名单</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><div><h2>积分榜</h2><p class="sub">独胜 3 分 · 平局存活者各 1 分</p></div></div>
+      <table class="scoreboard"><thead><tr><th>#</th><th>机器人</th><th>胜</th><th>击毁</th><th>积分</th></tr></thead><tbody id="scores"></tbody></table>
+    </section>
+  </aside>
+</div>
+
+<p id="message" role="status" aria-live="polite"></p>
+
+<section class="card results" id="results" hidden>
+  <div class="card-head"><h2>比赛记录</h2><button id="export" class="quiet">导出 CSV</button></div>
+  <table><thead><tr><th>局数</th><th>结果</th><th>比赛用时</th><th><span class="sr-only">回放</span></th></tr></thead><tbody id="history"></tbody></table>
+</section>
+</main>
+
+<dialog id="nameDialog" aria-labelledby="nameTitle">
+  <form method="dialog" id="nameForm">
+    <h2 id="nameTitle">给机器人起个名字</h2>
+    <p class="sub" id="nameFile"></p>
+    <label class="field">显示名称<input id="nameInput" maxlength="28" autocomplete="off" required></label>
+    <p class="name-error" id="nameError" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="button" class="quiet" id="nameSkip">跳过此文件</button>
+      <button type="submit" class="primary" id="nameOk">确认导入</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

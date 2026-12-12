@@ -1,0 +1,149 @@
+:root {
+  color-scheme:dark;
+  --bg:#0c100d; --panel:#151b16; --panel-2:#1b231c; --edge:#2c372c; --edge-strong:#3e4c3d;
+  --ink:#eef3e6; --sub:#98a693; --faint:#6c7a69;
+  --accent:#dcfa79; --accent-ink:#1d2610; --accent-soft:#dcfa7922;
+  --danger:#ff8f7d; --canvas:#ffffff;
+  --radius:14px; --radius-sm:9px;
+  --shadow:0 1px 0 #ffffff08 inset, 0 12px 32px -18px #000c;
+  font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 600px at 12% -10%, #22301f 0%, transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, #1a2620 0%, transparent 55%),
+    var(--bg);
+  background-attachment:fixed;
+}
+* {box-sizing:border-box}
+body {margin:0; min-height:100vh}
+main {max-width:1820px; margin:auto; padding:28px clamp(16px,4vw,56px) 40px}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(24px,3vw,34px); line-height:1.15; letter-spacing:.02em; font-weight:750}
+h2 {font-size:16px; letter-spacing:.03em; font-weight:700}
+
+/* ---------- header ---------- */
+.mast,.title-lockup,.controls,.stage-head,.stage-foot,.card-head,.card-foot,.transport,.stage-title {display:flex; align-items:center}
+.mast {justify-content:space-between; gap:16px; margin-bottom:22px}
+.title-lockup {gap:14px}
+.mark {display:grid; place-items:center; width:50px; height:50px; border:1px solid #5d6d3f; border-radius:14px; color:var(--accent);
+  background:linear-gradient(145deg,#2f3d22,#1a2315); box-shadow:0 0 24px -6px #dcfa7955, var(--shadow)}
+.overline {font:700 11px/1.4 Consolas,monospace; letter-spacing:.28em; color:var(--accent); margin-bottom:4px; opacity:.9}
+
+/* ---------- form controls ---------- */
+button,.button,input,select {font:inherit; font-size:14px; border-radius:var(--radius-sm); border:1px solid var(--edge-strong);
+  background:var(--panel-2); color:var(--ink); min-height:40px; padding:7px 12px}
+button,.button,select {cursor:pointer}
+button,.button {transition:background .15s,border-color .15s,transform .08s,box-shadow .15s; font-weight:650; text-decoration:none;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap}
+button:hover:not(:disabled),.button:hover {background:#273227; border-color:#6b7f62}
+button:active:not(:disabled) {transform:translateY(1px)}
+button:disabled {cursor:not-allowed; opacity:.45}
+input:hover:not(:disabled),select:hover:not(:disabled) {border-color:#5a6b55}
+input:focus,select:focus {border-color:var(--accent)}
+:focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+select {appearance:none; padding-right:32px;
+  background:var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2398a693' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center}
+.primary {background:var(--accent); color:var(--accent-ink); border-color:var(--accent); box-shadow:0 6px 20px -8px #dcfa7999}
+.primary:hover:not(:disabled) {background:#ebffa6; border-color:#ebffa6; box-shadow:0 8px 24px -8px #dcfa79cc}
+.outline {color:var(--accent); border-color:#5f6f43; background:var(--accent-soft)}
+.quiet {background:transparent}
+.danger:not(:disabled) {color:var(--danger); border-color:#6d3d35}
+.danger:hover:not(:disabled) {background:#3a211d; border-color:#a14f42}
+
+/* ---------- settings bar ---------- */
+.controls {padding:14px 18px; gap:16px; flex-wrap:wrap; border:1px solid var(--edge); background:#151b16cc; backdrop-filter:blur(6px);
+  border-radius:var(--radius); margin-bottom:16px; box-shadow:var(--shadow)}
+.field {display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--sub); font-weight:600; letter-spacing:.04em}
+#map {min-width:160px; max-width:220px}
+#seed {width:130px; font-variant-numeric:tabular-nums}
+.control-actions {display:flex; flex-wrap:wrap; gap:8px; align-self:end; margin-left:auto}
+.auto-next {display:inline-flex; align-items:center; gap:7px; padding:0 8px; min-height:40px; cursor:pointer; font-size:14px; white-space:nowrap}
+.auto-next input {margin:0; min-height:0; width:16px; height:16px; padding:0; accent-color:var(--accent); cursor:pointer}
+#start {padding-inline:20px}
+
+/* ---------- layout & cards ---------- */
+.layout {display:grid; grid-template-columns:minmax(0,1fr) 320px; align-items:start; gap:16px}
+.stage,.card {border:1px solid var(--edge); border-radius:var(--radius); background:var(--panel); overflow:hidden; box-shadow:var(--shadow)}
+.stage-head,.stage-foot,.card-head {justify-content:space-between; gap:10px; padding:12px 16px}
+.stage-title {flex-wrap:wrap; gap:10px}
+.chip {font-size:12px; color:var(--sub); padding:2px 9px; border:1px solid var(--edge-strong); border-radius:99px; background:#0f1510}
+.chip:empty {display:none}
+.live {width:9px; height:9px; border-radius:50%; background:#5d6a59}
+.live.on {background:var(--accent); box-shadow:0 0 0 3px #dcfa7926, 0 0 12px #dcfa79aa; animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse {50% {box-shadow:0 0 0 6px #dcfa7910, 0 0 16px #dcfa79cc}}
+.canvas-shell {background:var(--canvas); border-block:1px solid var(--edge)}
+canvas {display:block; width:100%; height:auto; max-width:calc((100vh - 150px) * 1244 / 764); margin-inline:auto}
+#progress {height:4px; background:#202a20}
+#fill {height:100%; width:0%; background:linear-gradient(90deg,#9fc64a,var(--accent)); box-shadow:0 0 10px #dcfa7988; transition:width .12s linear}
+.stage-foot {min-height:60px; flex-wrap:wrap}
+.transport {gap:8px}
+.clock {font-size:15px; color:var(--accent); padding:4px 10px; border-radius:8px; background:#0f1510; border:1px solid var(--edge)}
+.sidebar {display:grid; gap:14px}
+.sub {color:var(--sub); font-size:12px}
+.card-head .sub {margin-top:4px}
+.card-foot {justify-content:space-between; gap:8px; padding:6px 8px 8px 16px; border-top:1px solid var(--edge)}
+.hint {font-size:12px; color:var(--faint)}
+
+/* ---------- roster ---------- */
+#roster {padding:0 8px}
+#roster:empty::after {content:"还没有机器人，点击「导入 JS」添加"; display:block; padding:18px 8px; color:var(--faint); font-size:13px; text-align:center}
+.bot {display:grid; min-height:46px; grid-template-columns:16px 17px minmax(0,1fr) auto auto; align-items:center; gap:10px;
+  padding:0 4px 0 8px; border-top:1px solid var(--edge); font-size:14px; border-radius:8px; transition:background .12s}
+.bot:first-child {border-top-color:transparent}
+.bot:hover {background:#1d261e}
+.bot.off .bot-name {color:var(--sub)}
+.bot-name {overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; font-weight:600}
+.bot-name small {font-weight:400; color:var(--faint); margin-left:6px; font-size:11px}
+.bot input[type=checkbox] {margin:0; min-height:0; width:16px; height:16px; padding:0; accent-color:var(--accent)}
+.bot .rename-input {min-height:32px; padding:4px 8px; font-size:14px; width:100%}
+.tank-icon {width:17px; height:21px; display:block; flex:none; filter:drop-shadow(0 0 4px color-mix(in srgb,currentColor 45%,transparent))}
+.icon-btn {border:0; background:transparent; min-width:34px; min-height:34px; padding:4px; color:var(--faint); font-size:15px; opacity:.75}
+.icon-btn:hover:not(:disabled) {background:#2a352a; color:var(--ink); opacity:1}
+.icon-btn.remove:hover:not(:disabled) {color:var(--danger); background:#3a211d}
+.text-button {border:0; background:transparent; color:var(--sub); min-height:34px; font-weight:600; font-size:13px}
+.text-button:hover:not(:disabled) {color:var(--accent); background:transparent}
+
+/* ---------- tables ---------- */
+table {width:100%; border-collapse:collapse; font-size:13px}
+th,td {text-align:right; padding:9px 10px; border-top:1px solid var(--edge); font-variant-numeric:tabular-nums}
+th {font-size:11px; font-weight:600; color:var(--faint); letter-spacing:.06em; text-transform:uppercase}
+th:first-child,td:first-child {text-align:left; padding-left:16px}
+th:last-child,td:last-child {padding-right:16px}
+td:last-child {color:var(--accent); font-weight:700}
+tbody tr {transition:background .12s}
+tbody tr:hover {background:#1b231c}
+.scoreboard td:first-child,.scoreboard th:first-child {width:40px; padding-right:0}
+.scoreboard th:nth-child(2),.scoreboard td:nth-child(2) {text-align:left}
+.rank {display:inline-grid; place-items:center; width:22px; height:22px; border-radius:7px; font-size:12px; font-weight:700; color:var(--sub); background:#1f281f}
+.lead .rank {color:var(--accent-ink); background:var(--accent)}
+.lead td:nth-child(2) {font-weight:700}
+.name {display:flex; gap:8px; align-items:center}
+.name span:last-child {overflow-wrap:anywhere}
+.results {margin-top:4px}
+.results td:nth-child(2),.results th:nth-child(2) {text-align:left}
+.results td:nth-child(3) {color:var(--sub); font-weight:500}
+.results td:last-child {width:90px}
+.small {min-height:30px; padding:3px 12px; font-size:13px}
+.transport {flex-wrap:wrap; justify-content:flex-end}
+
+/* ---------- message ---------- */
+#message {font-size:14px; margin:14px 0; min-height:21px; color:var(--sub); padding-left:12px; border-left:3px solid transparent}
+#message:not(:empty) {border-left-color:var(--accent)}
+#message.error {color:#ffb1a3; border-left-color:var(--danger)}
+.mono,#roundText {font:600 13px Consolas,"Microsoft YaHei UI",monospace; font-variant-numeric:tabular-nums}
+#roundText {color:var(--sub)}
+
+/* ---------- name dialog ---------- */
+dialog {border:1px solid var(--edge-strong); border-radius:var(--radius); background:var(--panel); color:var(--ink); padding:0;
+  width:min(420px,calc(100vw - 32px)); box-shadow:0 30px 80px -20px #000}
+dialog::backdrop {background:#050805b3; backdrop-filter:blur(3px)}
+dialog form {display:grid; gap:12px; padding:22px}
+dialog .field input {width:100%; font-size:15px}
+.name-error {min-height:18px; font-size:12px; color:#ffb1a3}
+.dialog-actions {display:flex; justify-content:flex-end; gap:8px}
+
+.sr-only {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+@media(max-width:1080px) {.layout {grid-template-columns:1fr} .sidebar {grid-template-columns:1fr 1fr}}
+@media(max-width:600px) {.sidebar {grid-template-columns:1fr} .mast {align-items:flex-start} .mast .button {max-width:130px; white-space:normal}
+  .control-actions {margin-left:0} .stage-foot {padding:8px 10px} .mark {display:none}}
+@media(prefers-reduced-motion:reduce) {button,.button,#fill {transition:none} .live.on {animation:none}}

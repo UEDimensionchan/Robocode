@@ -1,0 +1,15 @@
+{
+  "name": "local-tank-circuit",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild app.mjs --bundle --platform=browser --format=iife --target=es2022 --minify --legal-comments=inline --outfile=arena.js"
+  },
+  "dependencies": {
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
+    "quickjs-emscripten-core": "0.32.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
