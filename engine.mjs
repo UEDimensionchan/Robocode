@@ -1,6 +1,7 @@
 export const W = 1200, H = 720, R = 16, HZ = 20;
 export const LIMIT = 90 * HZ;
-export const PALETTE = ['#e0393e', '#2f9e44', '#2f62d6', '#f29d1f', '#8e4ad0', '#14a3a8', '#e2559c', '#8a5a2b'];
+export const MODES = {normal:'普通赛', items:'道具赛'};
+export const PALETTE = ['#ff615b', '#49df9b', '#549cff', '#ffb744', '#b38aff', '#38d7ec', '#ff78bd', '#e0d8ad'];
 // Thin maze walls: 8 px thick, centered on the given line.
 const T = 8;
 const h = (x1,x2,y) => [x1-T/2, y-T/2, x2-x1+T, T];
@@ -129,9 +130,12 @@ export function randomMaze(seed, level=0) {
 
 // ---------- collision helpers ----------
 // Earliest entry time t∈[0,1] of a point moving by (dx,dy) into the box, and which axis it entered through.
-function boxHit(x,y,dx,dy,[a,b,w,h]) {
+function boxHit(x,y,dx,dy,wall,radius=0) {
   let enter = 0, exit = 1, axis = -1;
-  for (const [i,p,d,min,max] of [[0,x,dx,a,a+w],[1,y,dy,b,b+h]]) {
+  // Clip in place to avoid creating temporary arrays per bullet and wall.
+  for (let i=0; i<2; i++) {
+    const p = i===0 ? x : y, d = i===0 ? dx : dy;
+    const min = wall[i]-radius, max = min+wall[i+2]+2*radius;
     if (!d) { if(p<min || p>max) return null; continue; }
     const t1 = (min-p)/d, t2 = (max-p)/d, lo=Math.min(t1,t2);
     if (lo>enter) { enter=lo; axis=i; }
@@ -156,26 +160,29 @@ export function blocked(map,x,y) {
 }
 const FRAME = [[-50,-50,W+100,50],[-50,H,W+100,50],[-50,-50,50,H+100],[W,-50,50,H+100]];
 
-export function makeBattle(map,bots,seed,round) {
+export function makeBattle(map,bots,seed,round,mode='normal') {
+  if (!Object.hasOwn(MODES,mode)) throw Error('未知的比赛模式。');
   const random = rng(seed);
   const slots = [...map.spawns];
   for (let i=slots.length-1;i>0;i--) {
     const j=Math.floor(random()*(i+1));
     [slots[i],slots[j]]=[slots[j],slots[i]];
   }
-  return {map, tick:0, bullets:[], effects:[], items:[], winners:null,
-    random: rng((seed ^ Math.imul(round+1,0x85ebca6b))>>>0), nextItem: ITEM_EVERY, itemId: 0,
+  return {map, mode, solid:[...map.walls,...FRAME], tick:0, bullets:[], effects:[], items:[], winners:null,
+    random: rng((seed ^ Math.imul(round+1,0x85ebca6b))>>>0), itemId: 0,
     tanks:bots.map((bot,i)=>{
       const [x,y]=slots[(i+round)%slots.length];
       const heading=Math.atan2(H/2-y,W/2-x);
-      return {id:i,name:bot.name,color:bot.color,x,y,heading,aim:heading,hp:100,cooldown:0,kills:0,fault:'',power:'',powerLeft:0};
+      return {id:i,name:bot.name,color:bot.color,x,y,heading,
+        get aim() { return this.heading; }, // Legacy scripts read the barrel direction.
+        hp:100,cooldown:0,kills:0,fault:'',power:'',powerLeft:0};
     })};
 }
 
 export function observe(battle,tank) {
   const state = ({id,x,y,heading,aim,hp,cooldown,power,powerLeft}) => ({id,x,y,heading,aim,hp,cooldown,power,powerLeft});
-  const {map,tick,tanks,bullets,items}=battle;
-  return {tick, width:W,height:H,walls:map.walls,self:state(tank),
+  const {map,mode,tick,tanks,bullets,items}=battle;
+  return {mode,tick, width:W,height:H,walls:map.walls,self:state(tank),
     enemies:tanks.filter(t=>t!==tank&&t.hp>0).map(state),
     bullets:bullets.map(({x,y,vx,vy,owner,life,bounced,radius})=>({x,y,vx,vy,owner,life,bounced,radius})),
     items:items.map(({x,y,type})=>({x,y,type}))};
@@ -193,19 +200,37 @@ function spawnItem(battle) {
   }
 }
 
-export function advance(battle,actions) {
-  const {map,tanks,bullets,effects}=battle;
-  const alive = tanks.filter(t=>t.hp>0);
-  for (const t of alive) {
-    if (ITEMS[t.power]?.ticks && --t.powerLeft<=0) { t.power=''; t.powerLeft=0; }
+function updateItems(battle,survivors) {
+  // A remaining tick covers the entire move/fire/collision step just completed.
+  for (const tank of survivors) {
+    if (ITEMS[tank.power]?.ticks && --tank.powerLeft<=0) {
+      tank.power='';
+      tank.powerLeft=0;
+    }
   }
+  if (battle.tick%ITEM_EVERY===0 && battle.items.length<ITEM_MAX) spawnItem(battle);
+  if (!battle.items.length) return;
+  battle.items=battle.items.filter(item=>{
+    const tank=survivors.find(t=>Math.hypot(t.x-item.x,t.y-item.y)<R+ITEM_R);
+    if (!tank) return true;
+    const spec=ITEMS[item.type];
+    tank.power=item.type;
+    tank.powerLeft=spec.ammo||spec.ticks;
+    battle.effects.push({x:item.x,y:item.y,tick:battle.tick,color:tank.color,pickup:true});
+    return false;
+  });
+}
+
+export function advance(battle,actions) {
+  const {map,tanks,bullets,effects,solid}=battle;
+  const alive = tanks.filter(t=>t.hp>0);
   const next = alive.map(t=>{
     const a=actions[t.id]||{};
     const turn = Number.isFinite(a.turn)?clamp(a.turn,-1,1):0;
     const throttle=Number.isFinite(a.move)?clamp(a.move,-1,1):0;
+    if (turn) t.heading = angle(t.heading+turn*0.17);
+    if (!throttle) return {x:t.x,y:t.y};
     const speed = t.power==='boost'?BOOST_SPEED:SPEED;
-    t.heading = angle(t.heading+turn*0.17);
-    if(Number.isFinite(a.aim)) t.aim=angle(t.aim+clamp(angle(a.aim-t.aim),-0.25,0.25));
     const dx=Math.cos(t.heading)*throttle*speed,dy=Math.sin(t.heading)*throttle*speed;
     const x=blocked(map,t.x+dx,t.y)?t.x:t.x+dx;
     const y=blocked(map,x,t.y+dy)?t.y:t.y+dy;
@@ -220,12 +245,11 @@ export function advance(battle,actions) {
     t.cooldown=t.power==='rapid'?RAPID_COOLDOWN:COOLDOWN;
     const shot = (a,radius) => bullets.push({x:t.x,y:t.y,vx:Math.cos(a)*BULLET_SPEED,vy:Math.sin(a)*BULLET_SPEED,
       owner:t.id,color:t.color,radius,bounced:false,life:BULLET_LIFE});
-    if (t.power==='spread') { for (const off of [-0.2,0,0.2]) shot(t.aim+off,0); }
-    else shot(t.aim, t.power==='big'?BIG_RADIUS:0);
+    if (t.power==='spread') { for (const off of [-0.2,0,0.2]) shot(t.heading+off,0); }
+    else shot(t.heading, t.power==='big'?BIG_RADIUS:0);
     if (ITEMS[t.power]?.ammo && --t.powerLeft<=0) { t.power=''; t.powerLeft=0; }
   }
   battle.effects=effects.filter(e=>battle.tick-e.tick<(e.big?20:12));
-  const solid=[...map.walls,...FRAME];
   battle.bullets=bullets.filter(b=>{
     if (--b.life<=0) { battle.effects.push({x:b.x,y:b.y,tick:battle.tick,color:'#e7ead8'}); return false; }
     let remaining=1;
@@ -234,7 +258,7 @@ export function advance(battle,actions) {
       let wall=null;
       const r=b.radius||0;
       for (const w of solid) {
-        const hit=boxHit(b.x,b.y,dx,dy,r?[w[0]-r,w[1]-r,w[2]+2*r,w[3]+2*r]:w);
+        const hit=boxHit(b.x,b.y,dx,dy,w,r);
         if (hit && (!wall || hit.t<wall.t)) wall=hit;
       }
       let target=null, time=wall?wall.t:Infinity;
@@ -266,21 +290,9 @@ export function advance(battle,actions) {
     }
     return true;
   });
-  // items: spawn on a timer, picked up on contact
-  if (battle.tick>=battle.nextItem) {
-    if (battle.items.length<ITEM_MAX) spawnItem(battle);
-    battle.nextItem=battle.tick+ITEM_EVERY;
-  }
-  battle.items=battle.items.filter(item=>{
-    const t=alive.find(t=>t.hp>0 && Math.hypot(t.x-item.x,t.y-item.y)<R+ITEM_R);
-    if (!t) return true;
-    const spec=ITEMS[item.type];
-    t.power=item.type; t.powerLeft=spec.ammo||spec.ticks;
-    battle.effects.push({x:item.x,y:item.y,tick:battle.tick,color:t.color,pickup:true});
-    return false;
-  });
   battle.tick++;
   const survivors=alive.filter(t=>t.hp>0);
+  if (battle.mode==='items') updateItems(battle,survivors);
   if(survivors.length<=1 || battle.tick>=LIMIT){
     // Only survivors score. An empty array ends the round with zero points.
     battle.winners=survivors.map(t=>t.id);
