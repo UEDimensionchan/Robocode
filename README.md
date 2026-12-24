@@ -23,7 +23,7 @@
 
 - [机器人接口](机器人接口.md) 和 [最小示例](机器人示例.js) 说明如何编写全局同步函数 `decide(state)`。
 - [地图示例](地图示例.json) 可用于制作自定义地图。
-- 仓库附带的参赛脚本包括 `Claude.js`、`DeepSeekV4.1-Flash.js`、`DouBao.js`、`Gemini.js`、`GPT-6.2Astra.js`、`GPT-6.3Astra.js` 和 `千问Go.js`。
+- 仓库附带的参赛脚本包括 `Claude Opus5.6.js`、`DeepSeekV4.1-Flash.js`、`DouBao.js`、`Gemini.js`、`GPT6.3Astra.js` 和 `千问Go.js`。
 
 ## 修改源码
 
